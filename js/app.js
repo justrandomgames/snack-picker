@@ -1,6 +1,6 @@
 // Snack Picker: screens, input and animation. Rules live in game.js; this file only renders them.
 
-import { ICONS, ICON_NAMES } from './icons.js';
+import { ICONS, ICON_NAMES, RANDOM_GLYPH } from './icons.js';
 import { MODES, ALL_SNACK_FILES, snackName, snackSrc } from './snacks.js';
 import { ROUNDS, other, newMatch, hide, pick, spendClock, finishRound, startBonus } from './game.js';
 import { currentSide, cellPosition, fitBoard } from './layout.js';
@@ -64,13 +64,16 @@ function showSetup() {
     const icons = ICON_NAMES.map((name) => `
       <button class="icon-choice" data-action="icon" data-player="${p}" data-icon="${name}"
         aria-pressed="${player.icon === name}" aria-label="${name.replace(/-/g, ' ')}">${tile(name)}</button>`).join('');
+    const random = `
+      <button class="icon-choice icon-random" data-action="icon-random" data-player="${p}" aria-label="Random icon">
+        <span class="tile"><svg viewBox="0 0 256 256" aria-hidden="true">${RANDOM_GLYPH}</svg></span></button>`;
     return `
       <section class="player-panel p${p}">
         <h2>Player ${p + 1}</h2>
         <input class="name-input" data-player="${p}" type="text" maxlength="12" autocomplete="off"
           autocapitalize="words" spellcheck="false" placeholder="Player ${p + 1}'s name"
           aria-label="Player ${p + 1} name" value="${esc(player.name)}">
-        <div class="icon-grid" role="group" aria-label="Player ${p + 1} icon">${icons}</div>
+        <div class="icon-grid" role="group" aria-label="Player ${p + 1} icon">${random}${icons}</div>
       </section>`;
   };
   setScreen(`
@@ -81,6 +84,31 @@ function showSetup() {
       <div class="setup-footer"><button class="btn btn-green" data-action="to-modes">Choose snacks</button></div>
     </div>`);
   app.querySelectorAll('.icon-choice[aria-pressed="true"]').forEach((b) => b.scrollIntoView({ block: 'nearest', inline: 'center' }));
+}
+
+function selectIcon(p, icon) {
+  setup.players[p].icon = icon;
+  const grid = app.querySelectorAll('.icon-grid')[p];
+  grid.querySelectorAll('.icon-choice[data-icon]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.icon === icon)));
+  readNames();
+  persist();
+  return grid.querySelector(`.icon-choice[data-icon="${icon}"]`);
+}
+
+/** Picks a random icon other than this player's current one and the other player's. */
+function randomIcon(p, button) {
+  const taken = [setup.players[p].icon, setup.players[other(p)].icon];
+  const choices = ICON_NAMES.filter((n) => !taken.includes(n));
+  const chosen = selectIcon(p, choices[Math.floor(Math.random() * choices.length)]);
+  button.querySelector('.tile').animate(
+    [{ transform: 'rotate(0) scale(1)' }, { transform: 'rotate(-20deg) scale(0.85)' }, { transform: 'rotate(360deg) scale(1)' }],
+    { duration: 450, easing: 'ease-out' },
+  );
+  chosen.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+  chosen.querySelector('.tile').animate(
+    [{ transform: 'scale(0.6)' }, { transform: 'scale(1.15)', offset: 0.7 }, { transform: 'scale(1)' }],
+    { duration: 380, delay: 200, easing: 'ease-out' },
+  );
 }
 
 function readNames() {
@@ -561,14 +589,8 @@ function onClick(e) {
   if (!btn) return;
   const action = btn.dataset.action;
   switch (action) {
-    case 'icon': {
-      const p = Number(btn.dataset.player);
-      setup.players[p].icon = btn.dataset.icon;
-      btn.closest('.icon-grid').querySelectorAll('.icon-choice').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
-      readNames();
-      persist();
-      break;
-    }
+    case 'icon': selectIcon(Number(btn.dataset.player), btn.dataset.icon); break;
+    case 'icon-random': randomIcon(Number(btn.dataset.player), btn); break;
     case 'to-modes': readNames(); persist(); showModes(); break;
     case 'to-setup': match = null; persist(); showSetup(); break;
     case 'mode': startMatch(btn.dataset.mode); break;

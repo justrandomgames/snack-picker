@@ -2,7 +2,7 @@
 // (stale-while-revalidate), so the game works with no signal after the first visit.
 // Bump VERSION when the core file list changes.
 
-const VERSION = 'v1';
+const VERSION = 'v2';
 const CACHE = `snack-picker-${VERSION}`;
 const CORE = [
   './',
