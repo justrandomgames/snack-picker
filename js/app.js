@@ -97,7 +97,7 @@ function selectIcon(p, icon) {
 
 /** Picks a random icon other than this player's current one and the other player's. */
 function randomIcon(p, button) {
-  const taken = [setup.players[p].icon, setup.players[other(p)].icon];
+  const taken = [setup.players[p].icon, setup.players[1 - p].icon];
   const choices = ICON_NAMES.filter((n) => !taken.includes(n));
   const chosen = selectIcon(p, choices[Math.floor(Math.random() * choices.length)]);
   button.querySelector('.tile').animate(
@@ -640,12 +640,21 @@ function resume() {
 function start() {
   const saved = load();
   if (saved?.setup?.players?.length === 2) setup = saved.setup;
-  if (saved?.match?.round) {
-    match = saved.match;
-    resume();
-  } else {
+  try {
+    if (saved?.match?.round) {
+      match = saved.match;
+      resume();
+    } else {
+      showSetup();
+    }
+  } catch (err) {
+    // A saved game we can't resume (for example from an older version): start fresh, keep the players.
+    console.error('Could not resume saved game', err);
+    match = null;
+    persist();
     showSetup();
   }
+  document.documentElement.dataset.ready = '1';
 }
 
 start();

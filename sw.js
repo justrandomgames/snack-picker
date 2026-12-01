@@ -1,8 +1,13 @@
-// Offline support. Serves from the cache first and refreshes it in the background
-// (stale-while-revalidate), so the game works with no signal after the first visit.
-// Bump VERSION when the core file list changes.
+// Offline support.
+//
+// Code (the page, scripts, styles, manifest) is network-first: with a connection you always get
+// the latest version, all from the same deploy, so the scripts can never mix versions. Snack art
+// and icons are cache-first, since they rarely change. Everything is fetched with
+// `cache: 'no-cache'`, so the browser checks with GitHub Pages instead of reusing its own
+// 10-minute copy. Without that, a new script could be cached next to an old one.
+// Bump VERSION on every deploy that changes code.
 
-const VERSION = 'v2';
+const VERSION = 'v3';
 const CACHE = `snack-picker-${VERSION}`;
 const CORE = [
   './',
@@ -22,8 +27,10 @@ const CORE = [
   'icons/apple-touch-icon.png',
 ];
 
+const fresh = (url) => new Request(url, { cache: 'reload' });
+
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE.map(fresh))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
@@ -40,25 +47,38 @@ self.addEventListener('message', (event) => {
   event.waitUntil(
     caches.open(CACHE).then(async (cache) => {
       for (const url of event.data.urls) {
-        if (!(await cache.match(url))) await cache.add(url).catch(() => {});
+        if (!(await cache.match(url))) await cache.add(fresh(url)).catch(() => {});
       }
     }),
   );
 });
 
+const isCode = (request, url) =>
+  request.mode === 'navigate' || /\.(html|js|css|webmanifest)$/.test(url.pathname) || url.pathname.endsWith('/');
+
+async function networkFirst(request) {
+  const cache = await caches.open(CACHE);
+  try {
+    const res = await fetch(request, { cache: 'no-cache' });
+    if (res.ok) cache.put(request, res.clone());
+    return res;
+  } catch {
+    return (await cache.match(request, { ignoreSearch: true })) ?? Response.error();
+  }
+}
+
+async function cacheFirst(request) {
+  const cache = await caches.open(CACHE);
+  const cached = await cache.match(request, { ignoreSearch: true });
+  if (cached) return cached;
+  const res = await fetch(request, { cache: 'no-cache' });
+  if (res.ok) cache.put(request, res.clone());
+  return res;
+}
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
-  if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
-  event.respondWith(
-    caches.open(CACHE).then(async (cache) => {
-      const cached = await cache.match(request, { ignoreSearch: true });
-      const network = fetch(request)
-        .then((res) => {
-          if (res.ok) cache.put(request, res.clone());
-          return res;
-        })
-        .catch(() => cached);
-      return cached ?? network;
-    }),
-  );
+  const url = new URL(request.url);
+  if (request.method !== 'GET' || url.origin !== self.location.origin) return;
+  event.respondWith(isCode(request, url) ? networkFirst(request) : cacheFirst(request));
 });
