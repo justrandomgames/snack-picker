@@ -291,7 +291,20 @@ button:disabled { cursor: default; }
   height: var(--art);
   pointer-events: none;
   -webkit-user-drag: none;
-  transition: transform 0.12s ease;
+  transition: transform 0.12s ease, opacity 0.25s ease;
+}
+.board.loading .snack img { opacity: 0; }
+.board.loading .snack { pointer-events: none; }
+.board.loading::before {
+  content: "Setting out the snacks…";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: rgba(74, 42, 10, 0.75);
+  font-size: 18px;
+  font-weight: 800;
+  animation: pulse 1.2s ease-in-out infinite;
 }
 .snack:active img { transform: scale(0.92); }
 .snack.gone img { visibility: hidden; }

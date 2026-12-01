@@ -2,10 +2,11 @@
 //
 // Code (the page, scripts, styles, manifest) is network-first: with a connection you always get
 // the latest version, all from the same deploy, so the scripts can never mix versions. Snack art
-// and icons are cache-first, since they rarely change. Everything is fetched with
-// `cache: 'no-cache'`, so the browser checks with GitHub Pages instead of reusing its own
-// 10-minute copy. Without that, a new script could be cached next to an old one.
-// Bump VERSION on every deploy that changes code.
+// and icons are cache-first, since they rarely change. Code is fetched with `cache: 'no-cache'`,
+// so the browser checks with GitHub Pages instead of reusing its own 10-minute copy. Without
+// that, a new script could be cached next to an old one.
+// Code updates don't need a VERSION bump. Bump it only to throw away cached art (for example
+// after redrawing a snack); that makes every phone download all the art again.
 
 const VERSION = 'v3';
 const CACHE = `snack-picker-${VERSION}`;
@@ -67,11 +68,12 @@ async function networkFirst(request) {
   }
 }
 
+// Art and icons: one version can't break another, so the browser's own HTTP cache is fine here.
 async function cacheFirst(request) {
   const cache = await caches.open(CACHE);
   const cached = await cache.match(request, { ignoreSearch: true });
   if (cached) return cached;
-  const res = await fetch(request, { cache: 'no-cache' });
+  const res = await fetch(request);
   if (res.ok) cache.put(request, res.clone());
   return res;
 }

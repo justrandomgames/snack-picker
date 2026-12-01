@@ -141,7 +141,34 @@ function startMatch(mode) {
   setup.mode = mode;
   match = newMatch(playersForMatch(), mode);
   persist();
+  preloadArt(match.round.board); // loads while the "close your eyes" screen is up
   showHideCover();
+}
+
+// ---------- Snack art preloading ----------
+// Snack images are downloaded and decoded before the board needs them, so all 21 appear
+// together instead of popping in one by one. The Image objects stay referenced, which keeps
+// them in the browser's memory cache.
+const artLoads = new Map(); // src → Promise
+const artReady = new Set(); // src of images that are decoded and ready to draw
+
+function preloadArt(keys) {
+  return Promise.all(keys.map((key) => {
+    const src = snackSrc(key);
+    if (!artLoads.has(src)) {
+      const img = new Image();
+      img.src = src;
+      artLoads.set(src, img.decode().then(() => { artReady.add(src); }, () => {}).then(() => img));
+    }
+    return artLoads.get(src);
+  }));
+}
+
+/** Hide the snacks until the whole board's art is ready (up to 10 s on a bad connection), then fade them in together. */
+function revealBoardWhenReady(board, keys) {
+  if (keys.every((k) => artReady.has(snackSrc(k)))) return;
+  board.classList.add('loading');
+  Promise.race([preloadArt(keys), wait(10_000)]).then(() => board.classList.remove('loading'));
 }
 
 // ---------- Cover screens ----------
@@ -290,6 +317,7 @@ function showBoard() {
       <div class="board-area"><div class="board">${cells}</div></div>
     </div>`);
   layoutBoard();
+  revealBoardWhenReady(app.querySelector('.board'), r.board);
   if (r.phase === 'over') {
     showRevealed();
     showRoundOver();
@@ -598,7 +626,7 @@ function onClick(e) {
     case 'hide-cover': showHideCover(); break;
     case 'snack': onSnack(Number(btn.dataset.index)); break;
     case 'next-round': nextRound(); break;
-    case 'bonus': match = startBonus(match); persist(); stopEffects(); showBonusIntro(); break;
+    case 'bonus': match = startBonus(match); persist(); preloadArt(match.round.board); stopEffects(); showBonusIntro(); break;
     case 'again-same': startMatch(setup.mode ?? match.mode); break;
     case 'again-new': showModes(); break;
     case 'menu': showMenu(); break;
@@ -643,6 +671,7 @@ function start() {
   try {
     if (saved?.match?.round) {
       match = saved.match;
+      preloadArt(match.round.board);
       resume();
     } else {
       showSetup();
