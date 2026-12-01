@@ -1,0 +1,133 @@
+// Snack Picker rules. Pure functions over plain objects: no DOM, no timers, no storage.
+// Every function returns a new object rather than mutating, so state can be saved and tested easily.
+
+import { SNACKS_BY_MODE } from './snacks.js';
+
+export const BOARD_SIZE = 21;
+export const ROUNDS = 3;
+export const BONUS_CLOCK_MS = 90_000;
+export const MIXED = 'mixed';
+
+export const other = (player) => 1 - player;
+
+export function shuffle(items, rng = Math.random) {
+  const a = [...items];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/** 21 different snacks. A mixed board has at least one snack from every mode. */
+export function makeBoard(mode, rng = Math.random) {
+  if (mode !== MIXED) return shuffle(SNACKS_BY_MODE[mode], rng);
+  const modes = Object.keys(SNACKS_BY_MODE);
+  const oneEach = modes.map((m) => shuffle(SNACKS_BY_MODE[m], rng)[0]);
+  const rest = shuffle(modes.flatMap((m) => SNACKS_BY_MODE[m]).filter((k) => !oneEach.includes(k)), rng);
+  return shuffle([...oneEach, ...rest.slice(0, BOARD_SIZE - oneEach.length)], rng);
+}
+
+export function newRound({ bonus = false, mode, rng = Math.random }) {
+  return {
+    bonus,
+    board: makeBoard(bonus ? MIXED : mode, rng),
+    secretsEach: bonus ? 2 : 1,
+    secrets: [[], []],
+    phase: 'hiding', // hiding → picking → over
+    hider: 0,
+    turn: 0, // Player 1 always picks first
+    picked: [],
+    loser: null,
+    losingIndex: null,
+    loseReason: null, // 'hid-on-snack' | 'picked-snack' | 'timeout'
+    clocks: bonus ? [BONUS_CLOCK_MS, BONUS_CLOCK_MS] : null,
+  };
+}
+
+/**
+ * The current hider hides on a snack.
+ * Outcomes: 'hidden' (same player hides another), 'handoff' (next player hides),
+ * 'ready' (picking starts), 'duplicate' (already hidden there), 'lose' (Player 2 hid on Player 1's snack).
+ */
+export function hide(round, index) {
+  if (round.phase !== 'hiding') throw new Error('Not hiding');
+  const p = round.hider;
+  if (round.secrets[p].includes(index)) return { round, outcome: 'duplicate' };
+
+  const secrets = round.secrets.map((s, i) => (i === p ? [...s, index] : s));
+  if (round.secrets[other(p)].includes(index)) {
+    return {
+      round: { ...round, secrets, phase: 'over', loser: p, losingIndex: index, loseReason: 'hid-on-snack' },
+      outcome: 'lose',
+    };
+  }
+  if (secrets[p].length < round.secretsEach) return { round: { ...round, secrets }, outcome: 'hidden' };
+  if (p === 0) return { round: { ...round, secrets, hider: 1 }, outcome: 'handoff' };
+  return { round: { ...round, secrets, phase: 'picking' }, outcome: 'ready' };
+}
+
+/**
+ * The current player picks a snack.
+ * Outcomes: 'safe' (turn passes), 'again' (already picked, or their own secret; same message, pick again),
+ * 'lose' (it was the other player's secret).
+ */
+export function pick(round, index) {
+  if (round.phase !== 'picking') throw new Error('Not picking');
+  const p = round.turn;
+  if (round.picked.includes(index) || round.secrets[p].includes(index)) return { round, outcome: 'again' };
+  if (round.secrets[other(p)].includes(index)) {
+    return {
+      round: { ...round, phase: 'over', loser: p, losingIndex: index, loseReason: 'picked-snack' },
+      outcome: 'lose',
+    };
+  }
+  return { round: { ...round, picked: [...round.picked, index], turn: other(p) }, outcome: 'safe' };
+}
+
+/** Bonus chess clock: take time off the current player. Running out loses. */
+export function spendClock(round, ms) {
+  if (round.phase !== 'picking' || !round.clocks) return { round, outcome: 'none' };
+  const p = round.turn;
+  const left = Math.max(0, round.clocks[p] - ms);
+  const clocks = round.clocks.map((c, i) => (i === p ? left : c));
+  if (left > 0) return { round: { ...round, clocks }, outcome: 'ticking' };
+  return { round: { ...round, clocks, phase: 'over', loser: p, loseReason: 'timeout' }, outcome: 'timeout' };
+}
+
+// ---- Match: 3 rounds plus an optional bonus ----
+
+export function newMatch(players, mode, rng = Math.random) {
+  return {
+    players, // [{ name, icon }, { name, icon }]
+    mode,
+    score: [0, 0],
+    roundNumber: 1,
+    round: newRound({ mode, rng }),
+    stage: 'rounds', // rounds → finished → bonus → bonusFinished
+    winner: null,
+    bonusUnlocked: false,
+    bonusWinner: null,
+  };
+}
+
+/** Call once a round is over: scores it and moves on to the next round or the end of the game. */
+export function finishRound(match, rng = Math.random) {
+  const { round } = match;
+  if (round.phase !== 'over') throw new Error('Round not over');
+  const winner = other(round.loser);
+
+  if (match.stage === 'bonus') return { ...match, stage: 'bonusFinished', bonusWinner: winner };
+
+  const score = match.score.map((s, i) => (i === winner ? s + 1 : s));
+  if (match.roundNumber < ROUNDS) {
+    return { ...match, score, roundNumber: match.roundNumber + 1, round: newRound({ mode: match.mode, rng }) };
+  }
+  const gameWinner = score[0] > score[1] ? 0 : 1;
+  return { ...match, score, stage: 'finished', winner: gameWinner, bonusUnlocked: score.includes(ROUNDS) };
+}
+
+export function startBonus(match, rng = Math.random) {
+  if (!match.bonusUnlocked) throw new Error('Bonus not unlocked');
+  return { ...match, stage: 'bonus', round: newRound({ bonus: true, rng }) };
+}

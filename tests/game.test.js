@@ -1,0 +1,156 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  BOARD_SIZE, BONUS_CLOCK_MS, makeBoard, newRound, hide, pick, spendClock, newMatch, finishRound, startBonus,
+} from '../js/game.js';
+import { SNACKS_BY_MODE } from '../js/snacks.js';
+
+const players = [{ name: 'Arthur', icon: 'cat' }, { name: 'Robert', icon: 'dog' }];
+
+/** Hide in order, asserting every hide succeeds. */
+function hideAll(round, indices) {
+  let r = round;
+  for (const i of indices) {
+    const res = hide(r, i);
+    assert.notEqual(res.outcome, 'lose');
+    r = res.round;
+  }
+  return r;
+}
+
+test('every mode has 21 different snacks and a board uses all of them', () => {
+  for (const [mode, keys] of Object.entries(SNACKS_BY_MODE)) {
+    assert.equal(new Set(keys).size, BOARD_SIZE, mode);
+    assert.deepEqual([...makeBoard(mode)].sort(), [...keys].sort());
+  }
+});
+
+test('mixed board: 21 different snacks with every mode represented', () => {
+  for (let n = 0; n < 50; n++) {
+    const board = makeBoard('mixed');
+    assert.equal(board.length, BOARD_SIZE);
+    assert.equal(new Set(board).size, BOARD_SIZE);
+    for (const mode of Object.keys(SNACKS_BY_MODE)) assert.ok(board.some((k) => k.startsWith(`${mode}/`)), mode);
+  }
+});
+
+test('hiding: P1 then P2, then picking with P1 first', () => {
+  let r = newRound({ mode: 'fruit' });
+  let res = hide(r, 4);
+  assert.equal(res.outcome, 'handoff');
+  res = hide(res.round, 9);
+  assert.equal(res.outcome, 'ready');
+  assert.equal(res.round.phase, 'picking');
+  assert.equal(res.round.turn, 0);
+});
+
+test('P2 hiding on P1 snack loses immediately', () => {
+  const r = hide(newRound({ mode: 'fruit' }), 4).round;
+  const res = hide(r, 4);
+  assert.equal(res.outcome, 'lose');
+  assert.equal(res.round.loser, 1);
+  assert.equal(res.round.loseReason, 'hid-on-snack');
+});
+
+test('picking: safe, repeat and own snack say "again", other secret loses', () => {
+  let r = hideAll(newRound({ mode: 'candy' }), [0, 1]); // P1 hid on 0, P2 on 1
+  let res = pick(r, 5);
+  assert.equal(res.outcome, 'safe');
+  assert.equal(res.round.turn, 1);
+  r = res.round;
+
+  assert.equal(pick(r, 5).outcome, 'again'); // P2 repeats a picked snack
+  assert.equal(pick(r, 1).outcome, 'again'); // P2 taps own secret: safe
+  assert.equal(pick(r, 5).round.turn, 1); // still P2's turn
+
+  res = pick(r, 0); // P2 picks P1's secret
+  assert.equal(res.outcome, 'lose');
+  assert.equal(res.round.loser, 1);
+  assert.equal(res.round.losingIndex, 0);
+});
+
+test('a round always ends: last safe snack forces a loss', () => {
+  let r = hideAll(newRound({ mode: 'cheese' }), [0, 1]);
+  for (let i = 2; i < BOARD_SIZE; i++) r = pick(r, i).round; // 19 safe picks
+  assert.equal(r.turn, 1); // P2 is left with only own (1) and P1's (0)
+  assert.equal(pick(r, 1).outcome, 'again');
+  assert.equal(pick(r, 0).outcome, 'lose');
+});
+
+test('bonus: two secrets each, duplicate hide rejected, then picking starts', () => {
+  let r = newRound({ bonus: true });
+  assert.equal(r.board.length, BOARD_SIZE);
+  let res = hide(r, 3);
+  assert.equal(res.outcome, 'hidden');
+  assert.equal(hide(res.round, 3).outcome, 'duplicate');
+  r = hideAll(res.round, [7, 10, 11]);
+  assert.equal(r.phase, 'picking');
+});
+
+test('bonus: picking either opponent secret loses', () => {
+  const r = hideAll(newRound({ bonus: true }), [3, 7, 10, 11]); // P1: 3,7  P2: 10,11
+  assert.equal(pick(r, 7).outcome, 'again'); // own
+  assert.equal(pick(r, 11).outcome, 'lose');
+  assert.equal(pick(r, 10).outcome, 'lose');
+});
+
+test('bonus: P2 hiding on either P1 secret loses', () => {
+  const r = hideAll(newRound({ bonus: true }), [3, 7]);
+  assert.equal(hide(r, 7).outcome, 'lose');
+  const r2 = hideAll(r, [12]);
+  assert.equal(hide(r2, 3).outcome, 'lose');
+});
+
+test('bonus chess clock: only the current player loses time; running out loses', () => {
+  let r = hideAll(newRound({ bonus: true }), [3, 7, 10, 11]);
+  r = spendClock(r, 30_000).round;
+  assert.deepEqual(r.clocks, [BONUS_CLOCK_MS - 30_000, BONUS_CLOCK_MS]);
+  r = pick(r, 0).round; // P2's turn now
+  r = spendClock(r, 10_000).round;
+  assert.deepEqual(r.clocks, [BONUS_CLOCK_MS - 30_000, BONUS_CLOCK_MS - 10_000]);
+  const res = spendClock(r, BONUS_CLOCK_MS);
+  assert.equal(res.outcome, 'timeout');
+  assert.equal(res.round.loser, 1);
+});
+
+test('main rounds have no clock', () => {
+  const r = hideAll(newRound({ mode: 'fruit' }), [0, 1]);
+  assert.equal(spendClock(r, 1000).outcome, 'none');
+});
+
+/** Plays a round where `loser` loses. */
+function playRound(match, loser) {
+  let r = hideAll(match.round, [0, 1]);
+  if (loser === 1) r = pick(r, 2).round; // P1 safe, so P2 is on turn
+  r = pick(r, loser === 0 ? 1 : 0).round;
+  return finishRound({ ...match, round: r });
+}
+
+test('match: three rounds always played, 2-1 does not unlock bonus', () => {
+  let m = newMatch(players, 'fruit');
+  m = playRound(m, 1);
+  assert.equal(m.roundNumber, 2);
+  m = playRound(m, 0);
+  m = playRound(m, 1);
+  assert.equal(m.stage, 'finished');
+  assert.deepEqual(m.score, [2, 1]);
+  assert.equal(m.winner, 0);
+  assert.equal(m.bonusUnlocked, false);
+  assert.throws(() => startBonus(m));
+});
+
+test('match: 3-0 unlocks bonus; bonus result does not change score', () => {
+  let m = newMatch(players, 'cheese');
+  for (let i = 0; i < 3; i++) m = playRound(m, 0);
+  assert.deepEqual(m.score, [0, 3]);
+  assert.equal(m.winner, 1);
+  assert.equal(m.bonusUnlocked, true);
+  m = startBonus(m);
+  assert.equal(m.round.bonus, true);
+  let r = hideAll(m.round, [3, 7, 10, 11]);
+  r = pick(r, 10).round; // P1 loses the bonus
+  m = finishRound({ ...m, round: r });
+  assert.equal(m.stage, 'bonusFinished');
+  assert.equal(m.bonusWinner, 1);
+  assert.deepEqual(m.score, [0, 3]);
+});

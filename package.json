@@ -1,0 +1,10 @@
+{
+  "name": "snack-picker",
+  "private": true,
+  "type": "module",
+  "description": "Two-player hidden-snack guessing game. Static site, no build step.",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "serve": "python3 -m http.server 8765"
+  }
+}

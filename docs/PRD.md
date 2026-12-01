@@ -1,0 +1,125 @@
+# Snack Picker — Product Requirements Document
+
+- **Designer:** Arthur
+- **Product lead:** Robert Hoekstra
+- **Status:** Draft v0.3 (2026-12-01)
+- **Platform:** Web game on GitHub Pages, pass-and-play on one phone
+
+Items marked **(default)** were not decided explicitly. They are the builder's best guess and can be changed.
+
+## 1. Overview
+
+Snack Picker is a two-player hidden-snack guessing game. Each player secretly hides their icon on one snack. Players then take turns picking snacks. Whoever picks the other player's secret snack loses the round. It's a game of memory, bluffing and nerve.
+
+## 2. Goals
+
+- A fun, quick game Arthur and Robert can play together on one phone.
+- A static web page with no server.
+- Plays well in a phone's web browser (Safari with its toolbars showing), and also full screen via Add to Home Screen.
+
+**Non-goals (for now):** native iOS app, online play across two devices, accounts, leaderboards, saved history.
+
+## 3. Players and setup
+
+- Two players share one device and pass it back and forth.
+- **Player 1 is pink, Player 2 is blue.**
+- Each player types their **name**. Messages and the scoreboard use it ("That's Arthur's snack! You lose!").
+- Each player chooses an **icon**: plain grey, in the style of the Apple Shortcuts app, from the open-source **Phosphor** icon set. No Apple products, Apple logos or any company logos (Phosphor's brand/logo icons are excluded). Both players may choose the same icon. **(default)**
+- **Snack mode** is chosen once, at the start of a game, and used for all 3 rounds:
+  - **Candy** (like a peanut-butter cup or chocolate bar)
+  - **Crackers** (like goldfish crackers or cheese squares)
+  - **Fruit** (like apples or strawberries)
+  - **Cheese** (like cheddar, Swiss, brie, blue cheese, gouda, mozzarella or parmesan). No red-wax mini wheels; that look belongs to one brand.
+  - More modes may come later.
+
+## 4. The board
+
+- **The board looks like a wooden cheese board**, with the 21 snacks laid out on it.
+- **Portrait: 3 across × 7 down. Landscape: 7 across × 3 down.**
+- **Turning the phone mid-round keeps the snacks where they physically are**, as if the board were sitting on a table and the phone turned around it. A snack in the top-left corner moves to the corner that's now in the same physical place, so players' memory of positions still works. **(default)**
+- The board is sized to fit the visible screen in a phone browser, including when Safari's toolbars are showing, with no scrolling. Touch targets stay comfortably above 44pt.
+- **Every snack on a board is different:** each mode has **21 different snacks**, all on the board, shuffled into new positions every round. That's 84 drawings across the 4 modes. The full lineup is in `js/snacks.js`, and the art rules are in [ART-SPEC.md](ART-SPEC.md).
+- The bonus board picks 21 different snacks at random from all 84, with at least one from each mode.
+- Snack art is **SVG illustrations**: realistic-looking but **unbranded**. A peanut-butter cup looks like the real thing, with no brand name, wrapper logo or trademark.
+
+## 5. Gameplay
+
+### 5.1 Hiding phase
+
+1. A "look away" screen tells the other player to close their eyes. The hiding player taps **Ready**.
+2. The hiding player taps a snack. Their icon falls onto it, then disappears, leaving the snack looking completely normal.
+3. A "pass the phone" screen appears.
+4. Repeat for Player 2.
+5. **If Player 2 hides on Player 1's snack, Player 2 loses the round.** Hiding there counts as picking Player 1's snack. The icon drop plays, then "That's Arthur's snack! You lose!"
+
+### 5.2 Picking phase
+
+- **Player 1 always picks first.** Players alternate, tapping one snack per turn.
+- A banner in the current player's colour shows whose turn it is.
+- **Safe snack:** the snack doesn't change. No greying out; players must remember what's been picked. A quick bounce confirms the tap, and the turn passes. **(default)**
+- **Snack already picked:** "You already selected this snack, try another snack." The same player picks again. No penalty.
+- **Your own secret snack:** safe, and shows the *same* message as an already-picked snack. The same player picks again. (This is a bluff: a player with a good memory can spot that a never-picked snack gave this message.)
+- **The other player's secret snack:** the snack disappears, "That's Arthur's snack! You lose!" appears (using the other player's name), and the picker loses the round.
+
+**Fairness note:** if both players pick at random, each of the 20 possible losing picks is equally likely, and each player makes 10 of them, so the picking order is fair. Rule 5.1.5 gives Player 1 a small edge, about 52/48 per round. **This is accepted.**
+
+## 6. Rounds and scoring
+
+- A game is **3 rounds**, always all 3, with no time limit.
+- After a round, the game moves to the next round automatically after a short pause.
+- The score is shown throughout.
+- After round 3, a winner screen with a celebration (section 7) and two green buttons:
+  - **Play Again: same mode**
+  - **Play Again: new mode**
+- Play Again keeps both players' names and icons. **(default)**
+
+## 7. Winning celebration
+
+- Confetti and balloons, recreated in the browser in the spirit of Apple Messages screen effects (canvas-confetti plus a simple balloon animation).
+- Shown for the **overall game winner** after round 3 and for the **bonus winner**. Individual rounds get a short winner banner. **(default)**
+- No sound effects at all.
+
+## 8. Bonus game
+
+Unlocked when one player wins all 3 rounds (3–0).
+
+- **Mixed board:** players don't choose a mode. The game randomly mixes candy, crackers, fruit and cheese on one board.
+- **Two secret snacks each.** A player must hide on two different snacks.
+  - If Player 2 hides on either of Player 1's snacks, Player 2 loses (same as 5.1.5). **(default)**
+  - Picking **either** of the other player's snacks loses. **(default)**
+  - Picking one of your own snacks shows the "already selected" message, as in the main game.
+- **Chess clock:** each player has **1:30**. A player's clock runs only during their own picking turn and pauses during hiding and hand-offs. **Whoever runs out of time loses.**
+- Player 1 picks first.
+- The bonus result is for bragging rights and doesn't change the 3-round score. **(default)**
+- Winning the bonus gets the same confetti and balloons; no trophy.
+
+## 9. Technical approach
+
+- Static HTML, CSS and JavaScript on GitHub Pages; no build step, server or login.
+- **Phone browser first** (Arthur's iPhone 16e, Safari), portrait and landscape. Uses dynamic viewport units and safe-area insets so the layout fits whether or not the browser toolbars are showing.
+- Add to Home Screen supported (web app manifest, icons, full-screen display).
+- **Saves the game in progress** to the browser's local storage, so a reload or iOS closing the page doesn't lose a game. This isn't saved history: only the current game is kept, and it's replaced when a new game starts. **(default)**
+- **Works offline** after the first visit (service worker). **(default)**
+- No third-party requests at runtime: Phosphor icons and canvas-confetti are bundled with the game, not loaded from a CDN. No analytics or tracking.
+
+## 10. Decisions log
+
+| # | Question | Decision |
+|---|----------|----------|
+| 1 | Snack art | Realistic, unbranded SVG illustrations |
+| 2 | Bonus timer | 1:30 per player, chess-clock style; running out loses |
+| 3 | Both players hide on the same snack | Player 2 loses the round |
+| 4 | Repeat picks | Free: message, then pick again |
+| 5 | Who picks first | Always Player 1 |
+| 6 | Snack mode | Chosen once per 3-round game; Play Again offers same or new mode. Modes: candy, crackers, fruit, cheese |
+| 7 | Grid | A wooden cheese board: 3 × 7 in portrait, 7 × 3 in landscape, sized for a phone browser |
+| 8 | Bonus celebration | Same as any win; no trophy |
+| 9 | Sound | None |
+| 10 | Icons | Any grey Phosphor icon; no Apple products or company logos |
+| 11 | Snack variety | Every snack on a board is different: 21 per mode, 84 in total |
+| 12 | Landscape | Supported: 7 × 3, and the board turns with the phone |
+| 13 | Cheese mode | Added as a fourth mode |
+
+## 11. Open questions
+
+All remaining items are marked **(default)** above. None of them block building.
