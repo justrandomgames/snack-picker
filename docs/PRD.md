@@ -40,7 +40,7 @@ Snack Picker is a two-player hidden-snack guessing game. Each player secretly hi
 - The board is sized to fit the visible screen in a phone browser, including when Safari's toolbars are showing, with no scrolling. Touch targets stay comfortably above 44pt.
 - **Every snack on a board is different:** each mode has **21 different snacks**, all on the board, shuffled into new positions every round. That's 84 drawings across the 4 modes. The full lineup is in `js/snacks.js`, and the art rules are in [ART-SPEC.md](ART-SPEC.md).
 - The bonus board picks 21 different snacks at random from all 84, with at least one from each mode.
-- Snack art is **SVG illustrations**: realistic-looking but **unbranded**. A peanut-butter cup looks like the real thing, with no brand name, wrapper logo or trademark.
+- Snack art is **photo-realistic** but **unbranded**: AI-generated on-device and cut out onto the board. A peanut-butter cup looks like the real thing, with no brand name, wrapper logo or trademark. See [ART-SPEC.md](ART-SPEC.md).
 
 ## 5. Gameplay
 
@@ -106,7 +106,7 @@ Unlocked when one player wins all 3 rounds (3–0).
 
 | # | Question | Decision |
 |---|----------|----------|
-| 1 | Snack art | Realistic, unbranded SVG illustrations |
+| 1 | Snack art | Photo-realistic, unbranded, AI-generated on-device (FLUX.1-schnell), cut out on a transparent background. Replaced the first version's SVG drawings. |
 | 2 | Bonus timer | 1:30 per player, chess-clock style; running out loses |
 | 3 | Both players hide on the same snack | Player 2 loses the round |
 | 4 | Repeat picks | Free: message, then pick again |

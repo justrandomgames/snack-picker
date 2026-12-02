@@ -25,8 +25,9 @@ npm test        # rules and layout tests (Node 20+)
 | `js/snacks.js` | The 84 snacks (4 modes × 21) |
 | `js/icons.js` | Grey player icons, generated from Phosphor Icons |
 | `js/effects.js` | Confetti and balloons |
-| `art/<mode>/*.svg` | Snack illustrations; rules in [docs/ART-SPEC.md](docs/ART-SPEC.md) |
-| `sw.js` | Offline cache. Bump `VERSION` when the core file list changes. |
+| `art/<mode>/*.webp` | Snack photos (AI-generated on-device); how to redo one is in [docs/ART-SPEC.md](docs/ART-SPEC.md) |
+| `tools/art/` | Photo pipeline: prompts, local FLUX generation, Vision cutout |
+| `sw.js` | Offline cache. Bump `VERSION` when snack art changes, so phones re-download it. |
 
 The service worker isn't registered on `localhost`, so caching doesn't get in the way during development.
 

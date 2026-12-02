@@ -8,7 +8,7 @@
 // Code updates don't need a VERSION bump. Bump it only to throw away cached art (for example
 // after redrawing a snack); that makes every phone download all the art again.
 
-const VERSION = 'v3';
+const VERSION = 'v4';
 const CACHE = `snack-picker-${VERSION}`;
 const CORE = [
   './',

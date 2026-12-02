@@ -1,4 +1,4 @@
-// Snack lineup: 4 modes × 21 different snacks. Art lives at art/<mode>/<id>.svg.
+// Snack lineup: 4 modes × 21 different snacks. Art lives at art/<mode>/<id>.webp (photos; see docs/ART-SPEC.md).
 
 const LINEUP = {
   candy: [
@@ -54,5 +54,5 @@ const NAMES = Object.fromEntries(
 );
 
 export const snackName = (key) => NAMES[key] ?? key;
-export const snackSrc = (key) => `art/${key}.svg`;
+export const snackSrc = (key) => `art/${key}.webp`;
 export const ALL_SNACK_FILES = Object.values(SNACKS_BY_MODE).flat().map(snackSrc);

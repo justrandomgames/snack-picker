@@ -159,7 +159,7 @@ button:disabled { cursor: default; }
   font-size: 20px;
   font-weight: 800;
 }
-.mode-card img { width: min(28vw, 110px); height: min(28vw, 110px); pointer-events: none; }
+.mode-card img { width: min(28vw, 110px); height: min(28vw, 110px); pointer-events: none; filter: drop-shadow(0 4px 4px rgba(70, 35, 0, 0.35)); }
 .mode-card:active { transform: scale(0.97); }
 
 /* ---------- Cover screens (look away / pass the phone) ---------- */
@@ -291,6 +291,8 @@ button:disabled { cursor: default; }
   height: var(--art);
   pointer-events: none;
   -webkit-user-drag: none;
+  /* The photos are cut out, so give them a soft shadow to sit on the board. */
+  filter: drop-shadow(0 3px 3px rgba(70, 35, 0, 0.35));
   transition: transform 0.12s ease, opacity 0.25s ease;
 }
 .board.loading .snack img { opacity: 0; }

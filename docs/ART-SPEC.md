@@ -1,32 +1,38 @@
 # Snack art spec
 
-Every snack is a standalone SVG at `art/<mode>/<id>.svg`. The game shows it with `<img>`, on a light wooden cheese board (base colour about `#d8a66a`, with darker grain), at sizes from about 44px to 120px.
+Every snack is a photo-realistic image at `art/<mode>/<id>.webp`: 360 × 360, with a transparent background and the snack centred. The game shows it with `<img>` on a wooden cheese board, at sizes from about 44px to 120px. CSS adds a soft drop shadow.
 
-## Format
-- `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">`
-- Transparent background. No `<script>`, `<image>`, `<foreignObject>`, external references, web fonts or CSS imports.
-- Prefix every `id` with the snack id (for example `cheddar-rind`), so files can be inlined later without clashes.
-- Prefer gradients to filters. Avoid `feGaussianBlur` and other filters unless they're essential.
-- Keep each file under about 6 KB. Make sure it's valid XML: `xmllint --noout file.svg`.
+## How the photos are made
 
-## Look
-- **Realistic illustration**, like a high-quality food icon set: real proportions and colours, with volume from linear and radial gradients, a soft specular highlight, and texture where the real food has it (seeds, holes, salt, sugar, grain, rind). Not flat cartoon, no faces, no googly eyes.
-- **Light comes from the upper left.** Shade the lower-right side darker.
-- Edges use a darker shade of the food's own colour, never a black outline.
-- **Soft contact shadow:** an ellipse under the food, filled with a radial gradient from about `rgba(70,35,0,0.35)` to transparent, so the food sits on the board.
-- The subject is centred and fills about 70–85% of the box, with at least 6 units of margin on every side.
-- **Must read at 48px.** Give it a strong, distinctive silhouette and colour. Within a mode, every snack must be easy to tell apart from the other 20 at a glance. Vary shape, colour and angle on purpose.
+The images are AI-generated **on this Mac**. Nothing is uploaded.
 
-## Unbranded (hard rule)
-No text, letters, numbers, logos, brand names or mascots. Don't copy a brand's distinctive trade dress. Specifically:
-- No orange-and-brown peanut-butter-cup wrapper.
-- No teardrop-shaped foil chocolate with a paper plume.
-- No candy-coated lentils printed with letters.
-- No four-finger wafer bar.
-- No fish-shaped cracker.
-- No woven-wheat square texture.
-- No red-wax mini cheese rounds.
-- No foil-wrapped cheese wedges in a round box.
-- No apple with a bite taken out, and no apple silhouette that resembles a tech logo.
+1. **Generate:** [FLUX.1-schnell](https://huggingface.co/black-forest-labs/FLUX.1-schnell) (Apache-2.0, so fine for a public game) runs locally through [mflux](https://github.com/filipstrand/mflux), using the 4-bit build `dhairyashil/FLUX.1-schnell-mflux-4bit`. Every snack uses the same studio style: white seamless background, light from the upper left, three-quarter view from slightly above.
+2. **Cut out:** Apple Vision's on-device subject lifting (`tools/art/cutout.swift`) removes the background.
+3. **Fit:** `tools/art/process.py` trims to the snack, centres it with a margin (the snack fills 86% of the square), and saves WebP with transparency at quality 82. Each file is about 5–25 KB.
 
-Generic food shapes are fine. Wrappers, where shown, are plain: no printing.
+To redo one snack, edit its line in `tools/art/prompts.json` if needed, then run:
+
+```bash
+tools/art/generate.sh fruit/apple 7   # 7 is a new seed; try others until it looks right
+```
+
+After changing any art, bump `VERSION` in `sw.js` so phones drop their cached copies.
+
+## Rules
+
+- **Unbranded (hard rule).** No text, letters, numbers, logos, brand names or mascots, and no copies of a brand's distinctive trade dress. Specifically:
+  - No orange-and-brown peanut-butter-cup wrapper.
+  - No teardrop-shaped foil chocolate with a paper plume.
+  - No candy-coated lentils printed with letters.
+  - No four-finger wafer bar.
+  - No fish-shaped cracker.
+  - No woven-wheat square.
+  - No red-wax mini cheese rounds.
+  - No foil-wrapped cheese wedges in a round box.
+  - No apple with a bite taken out.
+
+  Check every generated image for stray lettering.
+- **Readable at 48px.** Each snack needs a distinctive shape and colour, and must be easy to tell apart from the other 20 in its mode.
+- **One snack per image** (or one small natural group, like a cherry pair or a few jelly beans), with the whole subject in frame.
+
+The original SVG drawings from the first version are in the git history (commit `0d5208f`).
