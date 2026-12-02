@@ -37,7 +37,7 @@ export function newRound({ bonus = false, mode, rng = Math.random }) {
     phase: 'hiding', // hiding → picking → over
     hider: 0,
     turn: 0, // Player 1 always picks first
-    picked: [],
+    picked: [[], []], // each player's own picks; one player's picks don't block the other's
     loser: null,
     losingIndex: null,
     loseReason: null, // 'hid-on-snack' | 'picked-snack' | 'timeout'
@@ -68,21 +68,34 @@ export function hide(round, index) {
 }
 
 /**
- * The current player picks a snack.
- * Outcomes: 'safe' (turn passes), 'again' (already picked, or their own secret; same message, pick again),
+ * The current player picks a snack. Each player has their own pick list, and picking your own
+ * secret is a normal safe pick, so the other player's picks never prove a snack is safe.
+ * Outcomes: 'safe' (turn passes), 'again' (you already picked it; pick again),
  * 'lose' (it was the other player's secret).
  */
 export function pick(round, index) {
   if (round.phase !== 'picking') throw new Error('Not picking');
   const p = round.turn;
-  if (round.picked.includes(index) || round.secrets[p].includes(index)) return { round, outcome: 'again' };
+  if (round.picked[p].includes(index)) return { round, outcome: 'again' };
   if (round.secrets[other(p)].includes(index)) {
     return {
       round: { ...round, phase: 'over', loser: p, losingIndex: index, loseReason: 'picked-snack' },
       outcome: 'lose',
     };
   }
-  return { round: { ...round, picked: [...round.picked, index], turn: other(p) }, outcome: 'safe' };
+  const picked = round.picked.map((list, i) => (i === p ? [...list, index] : list));
+  return { round: { ...round, picked, turn: other(p) }, outcome: 'safe' };
+}
+
+/**
+ * Saved games from before per-player pick lists kept one shared list. Picks alternated starting
+ * with Player 1, so split it by position.
+ */
+export function upgradeRound(round) {
+  if (!Array.isArray(round.picked) || Array.isArray(round.picked[0]) || Array.isArray(round.picked[1])) return round;
+  const picked = [[], []];
+  round.picked.forEach((index, k) => picked[k % 2].push(index));
+  return { ...round, picked };
 }
 
 /** Bonus chess clock: take time off the current player. Running out loses. */

@@ -2,7 +2,7 @@
 
 - **Designer:** Arthur
 - **Product lead:** Robert Hoekstra
-- **Status:** Draft v0.3 (2026-12-01)
+- **Status:** Draft v0.4 (2026-12-02)
 - **Platform:** Web game on GitHub Pages, pass-and-play on one phone
 
 Items marked **(default)** were not decided explicitly. They are the builder's best guess and can be changed.
@@ -56,12 +56,17 @@ Snack Picker is a two-player hidden-snack guessing game. Each player secretly hi
 
 - **Player 1 always picks first.** Players alternate, tapping one snack per turn.
 - A banner in the current player's colour shows whose turn it is.
-- **Safe snack:** the snack doesn't change. No greying out; players must remember what's been picked. A quick bounce confirms the tap, and the turn passes. **(default)**
-- **Snack already picked:** "You already selected this snack, try another snack." The same player picks again. No penalty.
-- **Your own secret snack:** safe, and shows the *same* message as an already-picked snack. The same player picks again. (This is a bluff: a player with a good memory can spot that a never-picked snack gave this message.)
+- **Each player has their own pick list.** A snack the other player picked can still be picked; nothing one player picks blocks the other.
+- **Safe snack:** a quick bounce confirms the tap, the snack gets a **halo** in the picker's colour, and the turn passes. A snack both players have picked gets a halo that's half pink (left) and half blue (right).
+- **Your own secret snack:** an ordinary safe pick (halo, turn passes). This keeps copying risky: a snack in the other player's colour might be their own secret, picked as bait.
+- **Snack you already picked yourself:** "You already selected this snack, try another snack." The same player picks again. No penalty.
 - **The other player's secret snack:** the snack disappears, "That's Arthur's snack! You lose!" appears (using the other player's name), and the picker loses the round.
 
-**Fairness note:** if both players pick at random, each of the 20 possible losing picks is equally likely, and each player makes 10 of them, so the picking order is fair. Rule 5.1.5 gives Player 1 a small edge, about 52/48 per round. **This is accepted.**
+Players keep picking until someone uncovers the other player's snack. A round always ends: each player has only 20 safe snacks.
+
+**Why your own snack is a safe pick:** with separate lists, if your own secret just said "already selected", any snack the other player picked safely would be proven safe for you. Player 2 could copy every Player 1 pick with no risk and win about 95% of rounds.
+
+**Fairness note:** with random picking, Player 1 (who picks first) loses the picking phase about 52% of the time, and rule 5.1.5 (Player 2 can lose while hiding) gives about 5% back. Overall it's very close to 50/50 (Player 1 wins about 50.1%).
 
 ## 6. Rounds and scoring
 
@@ -87,7 +92,7 @@ Unlocked when one player wins all 3 rounds (3–0).
 - **Two secret snacks each.** A player must hide on two different snacks.
   - If Player 2 hides on either of Player 1's snacks, Player 2 loses (same as 5.1.5). **(default)**
   - Picking **either** of the other player's snacks loses. **(default)**
-  - Picking one of your own snacks shows the "already selected" message, as in the main game.
+  - Picking one of your own snacks is a safe pick, as in the main game.
 - **Chess clock:** each player has **1:30**. A player's clock runs only during their own picking turn and pauses during hiding and hand-offs. **Whoever runs out of time loses.**
 - Player 1 picks first.
 - The bonus result is for bragging rights and doesn't change the 3-round score. **(default)**
@@ -109,7 +114,7 @@ Unlocked when one player wins all 3 rounds (3–0).
 | 1 | Snack art | Photo-realistic, unbranded, AI-generated on-device (FLUX.1-schnell), cut out on a transparent background. Replaced the first version's SVG drawings. |
 | 2 | Bonus timer | 1:30 per player, chess-clock style; running out loses |
 | 3 | Both players hide on the same snack | Player 2 loses the round |
-| 4 | Repeat picks | Free: message, then pick again |
+| 4 | Repeat picks | Each player has their own pick list. Repeating your own pick is free (message, pick again); picking a snack the other player picked is allowed (2026-12-02) |
 | 5 | Who picks first | Always Player 1 |
 | 6 | Snack mode | Chosen once per 3-round game; Play Again offers same or new mode. Modes: candy, crackers, fruit, cheese |
 | 7 | Grid | A wooden cheese board: 3 × 7 in portrait, 7 × 3 in landscape, sized for a phone browser |
@@ -119,6 +124,8 @@ Unlocked when one player wins all 3 rounds (3–0).
 | 11 | Snack variety | Every snack on a board is different: 21 per mode, 84 in total |
 | 12 | Landscape | Supported: 7 × 3, and the board turns with the phone |
 | 13 | Cheese mode | Added as a fourth mode |
+| 14 | Picked snacks | Halo in the picker's colour; half pink, half blue when both picked it (2026-12-02) |
+| 15 | Picking your own secret | An ordinary safe pick, so copying the other player isn't risk-free (2026-12-02) |
 
 ## 11. Open questions
 

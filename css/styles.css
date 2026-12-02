@@ -308,6 +308,34 @@ button:disabled { cursor: default; }
   font-weight: 800;
   animation: pulse 1.2s ease-in-out infinite;
 }
+/* Picked snacks get a halo in the picker's colour: pink, blue, or half and half when both picked it.
+   Pink is on the left and blue on the right, like the scoreboard. */
+.snack { isolation: isolate; } /* keeps the halo behind the photo but above the board */
+.snack.by0 { --h0: var(--pink); --h1: var(--pink); }
+.snack.by1 { --h0: var(--blue); --h1: var(--blue); }
+.snack.by0.by1 { --h0: var(--pink); --h1: var(--blue); }
+.snack:is(.by0, .by1)::before,
+.snack:is(.by0, .by1)::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: calc(var(--art) * 1.04);
+  height: calc(var(--art) * 1.04);
+  border-radius: 50%;
+  background: conic-gradient(var(--h1) 0 50%, var(--h0) 0 100%);
+  animation: halo-in 0.35s ease-out;
+}
+/* The ring */
+.snack:is(.by0, .by1)::before {
+  -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 3.5px), #000 calc(100% - 3px));
+  mask: radial-gradient(closest-side, transparent calc(100% - 3.5px), #000 calc(100% - 3px));
+}
+/* A soft tinted glow inside it */
+.snack:is(.by0, .by1)::after {
+  -webkit-mask: radial-gradient(closest-side, transparent 35%, rgba(0, 0, 0, 0.4) 100%);
+  mask: radial-gradient(closest-side, transparent 35%, rgba(0, 0, 0, 0.4) 100%);
+}
+@keyframes halo-in { from { transform: scale(0.5); opacity: 0; } }
 .snack:active img { transform: scale(0.92); }
 .snack.gone img { visibility: hidden; }
 .snack .tile { position: absolute; --s: calc(var(--art) * 0.8); }

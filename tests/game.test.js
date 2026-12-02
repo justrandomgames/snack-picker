@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  BOARD_SIZE, BONUS_CLOCK_MS, makeBoard, newRound, hide, pick, spendClock, newMatch, finishRound, startBonus,
+  BOARD_SIZE, BONUS_CLOCK_MS, makeBoard, newRound, hide, pick, upgradeRound, spendClock, newMatch, finishRound, startBonus,
 } from '../js/game.js';
 import { SNACKS_BY_MODE } from '../js/snacks.js';
 
@@ -52,29 +52,43 @@ test('P2 hiding on P1 snack loses immediately', () => {
   assert.equal(res.round.loseReason, 'hid-on-snack');
 });
 
-test('picking: safe, repeat and own snack say "again", other secret loses', () => {
+test('picking: each player has their own list; own secret is a safe pick', () => {
   let r = hideAll(newRound({ mode: 'candy' }), [0, 1]); // P1 hid on 0, P2 on 1
   let res = pick(r, 5);
   assert.equal(res.outcome, 'safe');
   assert.equal(res.round.turn, 1);
   r = res.round;
 
-  assert.equal(pick(r, 5).outcome, 'again'); // P2 repeats a picked snack
-  assert.equal(pick(r, 1).outcome, 'again'); // P2 taps own secret: safe
-  assert.equal(pick(r, 5).round.turn, 1); // still P2's turn
+  res = pick(r, 5); // P2 picks the snack P1 already picked: allowed
+  assert.equal(res.outcome, 'safe');
+  r = res.round;
+  assert.deepEqual(r.picked, [[5], [5]]);
 
-  res = pick(r, 0); // P2 picks P1's secret
+  assert.equal(pick(r, 5).outcome, 'again'); // P1 repeats their own pick
+  assert.equal(pick(r, 5).round.turn, 0); // still P1's turn
+  res = pick(r, 0); // P1 picks their own secret: an ordinary safe pick
+  assert.equal(res.outcome, 'safe');
+  r = res.round;
+  assert.deepEqual(r.picked, [[5, 0], [5]]);
+
+  res = pick(r, 0); // P2 copies it, but it's P1's secret
   assert.equal(res.outcome, 'lose');
   assert.equal(res.round.loser, 1);
   assert.equal(res.round.losingIndex, 0);
 });
 
-test('a round always ends: last safe snack forces a loss', () => {
+test('a round always ends: once every safe snack is picked, only the losing one is left', () => {
   let r = hideAll(newRound({ mode: 'cheese' }), [0, 1]);
-  for (let i = 2; i < BOARD_SIZE; i++) r = pick(r, i).round; // 19 safe picks
-  assert.equal(r.turn, 1); // P2 is left with only own (1) and P1's (0)
-  assert.equal(pick(r, 1).outcome, 'again');
-  assert.equal(pick(r, 0).outcome, 'lose');
+  const safeFor = [[...Array(BOARD_SIZE).keys()].filter((i) => i !== 1), [...Array(BOARD_SIZE).keys()].filter((i) => i !== 0)];
+  for (let k = 0; k < 40; k++) {
+    const p = r.turn;
+    const res = pick(r, safeFor[p][Math.floor(k / 2)]);
+    assert.equal(res.outcome, 'safe');
+    r = res.round;
+  }
+  assert.equal(r.turn, 0);
+  for (const i of safeFor[0]) assert.equal(pick(r, i).outcome, 'again');
+  assert.equal(pick(r, 1).outcome, 'lose');
 });
 
 test('bonus: two secrets each, duplicate hide rejected, then picking starts', () => {
@@ -89,7 +103,7 @@ test('bonus: two secrets each, duplicate hide rejected, then picking starts', ()
 
 test('bonus: picking either opponent secret loses', () => {
   const r = hideAll(newRound({ bonus: true }), [3, 7, 10, 11]); // P1: 3,7  P2: 10,11
-  assert.equal(pick(r, 7).outcome, 'again'); // own
+  assert.equal(pick(r, 7).outcome, 'safe'); // own
   assert.equal(pick(r, 11).outcome, 'lose');
   assert.equal(pick(r, 10).outcome, 'lose');
 });
@@ -153,4 +167,11 @@ test('match: 3-0 unlocks bonus; bonus result does not change score', () => {
   assert.equal(m.stage, 'bonusFinished');
   assert.equal(m.bonusWinner, 1);
   assert.deepEqual(m.score, [0, 3]);
+});
+
+test('upgradeRound: an old shared pick list splits by turn order', () => {
+  const r = upgradeRound({ picked: [5, 9, 12] });
+  assert.deepEqual(r.picked, [[5, 12], [9]]);
+  const fresh = newRound({ mode: 'fruit' });
+  assert.equal(upgradeRound(fresh), fresh);
 });

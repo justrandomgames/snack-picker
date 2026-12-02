@@ -2,7 +2,7 @@
 
 import { ICONS, ICON_NAMES, RANDOM_GLYPH } from './icons.js';
 import { MODES, ALL_SNACK_FILES, snackName, snackSrc } from './snacks.js';
-import { ROUNDS, other, newMatch, hide, pick, spendClock, finishRound, startBonus } from './game.js';
+import { ROUNDS, other, newMatch, hide, pick, upgradeRound, spendClock, finishRound, startBonus } from './game.js';
 import { currentSide, cellPosition, fitBoard } from './layout.js';
 import { celebrate, stopEffects } from './effects.js';
 import { load, save } from './storage.js';
@@ -307,8 +307,9 @@ function updateHud() {
 
 function showBoard() {
   const r = match.round;
+  const halo = (i) => [0, 1].filter((p) => r.picked[p].includes(i)).map((p) => ` by${p}`).join('');
   const cells = r.board.map((key, i) => `
-    <button class="snack" data-action="snack" data-index="${i}" aria-label="${esc(snackName(key))}">
+    <button class="snack${halo(i)}" data-action="snack" data-index="${i}" aria-label="${esc(snackName(key))}">
       <img src="${snackSrc(key)}" alt="" draggable="false">
     </button>`).join('');
   setScreen(`
@@ -442,6 +443,7 @@ async function onSnack(index) {
     match = { ...match, round: res.round };
     persist();
     if (res.outcome === 'safe') {
+      cellAt(index).classList.add(`by${r.turn}`); // a halo in the picker's colour
       bounce(index);
       updateHud();
       return;
@@ -670,7 +672,7 @@ function start() {
   if (saved?.setup?.players?.length === 2) setup = saved.setup;
   try {
     if (saved?.match?.round) {
-      match = saved.match;
+      match = { ...saved.match, round: upgradeRound(saved.match.round) };
       preloadArt(match.round.board);
       resume();
     } else {
