@@ -689,8 +689,11 @@ function start() {
 start();
 
 if ('serviceWorker' in navigator && !['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
+  const precache = (worker) => worker?.postMessage({ type: 'precache', urls: ALL_SNACK_FILES });
   navigator.serviceWorker.register('sw.js')
     .then(() => navigator.serviceWorker.ready)
-    .then((reg) => reg.active?.postMessage({ type: 'precache', urls: ALL_SNACK_FILES }))
+    .then((reg) => precache(reg.active))
     .catch(() => {});
+  // After an update the new worker takes over (and deletes the old cache), so ask it to cache the art too.
+  navigator.serviceWorker.addEventListener('controllerchange', () => precache(navigator.serviceWorker.controller));
 }
