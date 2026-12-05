@@ -40,7 +40,7 @@ export function newRound({ bonus = false, mode, rng = Math.random }) {
     picked: [[], []], // each player's own picks; one player's picks don't block the other's
     loser: null,
     losingIndex: null,
-    loseReason: null, // 'hid-on-snack' | 'picked-snack' | 'timeout'
+    loseReason: null, // 'picked-snack' | 'timeout' ('hid-on-snack' only in games saved before v0.5)
     clocks: bonus ? [BONUS_CLOCK_MS, BONUS_CLOCK_MS] : null,
   };
 }
@@ -48,7 +48,8 @@ export function newRound({ bonus = false, mode, rng = Math.random }) {
 /**
  * The current hider hides on a snack.
  * Outcomes: 'hidden' (same player hides another), 'handoff' (next player hides),
- * 'ready' (picking starts), 'duplicate' (already hidden there), 'lose' (Player 2 hid on Player 1's snack).
+ * 'ready' (picking starts), 'duplicate' (this player already hid there).
+ * Both players may hide on the same snack; it is then each player's secret, so whoever picks it first loses.
  */
 export function hide(round, index) {
   if (round.phase !== 'hiding') throw new Error('Not hiding');
@@ -56,12 +57,6 @@ export function hide(round, index) {
   if (round.secrets[p].includes(index)) return { round, outcome: 'duplicate' };
 
   const secrets = round.secrets.map((s, i) => (i === p ? [...s, index] : s));
-  if (round.secrets[other(p)].includes(index)) {
-    return {
-      round: { ...round, secrets, phase: 'over', loser: p, losingIndex: index, loseReason: 'hid-on-snack' },
-      outcome: 'lose',
-    };
-  }
   if (secrets[p].length < round.secretsEach) return { round: { ...round, secrets }, outcome: 'hidden' };
   if (p === 0) return { round: { ...round, secrets, hider: 1 }, outcome: 'handoff' };
   return { round: { ...round, secrets, phase: 'picking' }, outcome: 'ready' };
@@ -69,7 +64,8 @@ export function hide(round, index) {
 
 /**
  * The current player picks a snack. Each player has their own pick list, and picking your own
- * secret is a normal safe pick, so the other player's picks never prove a snack is safe.
+ * secret is a normal safe pick (unless the other player hid there too), so the other player's picks
+ * never prove a snack is safe.
  * Outcomes: 'safe' (turn passes), 'again' (you already picked it; pick again),
  * 'lose' (it was the other player's secret).
  */

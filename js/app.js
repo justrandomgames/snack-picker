@@ -420,12 +420,6 @@ async function onSnack(index) {
     persist();
     lockBoard(true);
     await dropIcon(index, hider);
-    if (res.outcome === 'lose') {
-      await revealSnack(index, other(hider));
-      lockBoard(false);
-      showRoundOver();
-      return;
-    }
     lockBoard(false);
     if (res.outcome === 'hidden') updateHud();
     else if (res.outcome === 'handoff') showHideCover();

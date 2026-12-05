@@ -44,12 +44,21 @@ test('hiding: P1 then P2, then picking with P1 first', () => {
   assert.equal(res.round.turn, 0);
 });
 
-test('P2 hiding on P1 snack loses immediately', () => {
+test('both players may hide on the same snack; whoever picks it first loses', () => {
   const r = hide(newRound({ mode: 'fruit' }), 4).round;
-  const res = hide(r, 4);
+  let res = hide(r, 4); // P2 hides on P1's snack: allowed
+  assert.equal(res.outcome, 'ready');
+  assert.deepEqual(res.round.secrets, [[4], [4]]);
+
+  res = pick(res.round, 4); // P1 picks their own snack, but it's P2's too
+  assert.equal(res.outcome, 'lose');
+  assert.equal(res.round.loser, 0);
+
+  let r2 = hideAll(newRound({ mode: 'fruit' }), [4, 4]);
+  r2 = pick(r2, 7).round; // P1 safe
+  res = pick(r2, 4); // P2 picks it first this time
   assert.equal(res.outcome, 'lose');
   assert.equal(res.round.loser, 1);
-  assert.equal(res.round.loseReason, 'hid-on-snack');
 });
 
 test('picking: each player has their own list; own secret is a safe pick', () => {
@@ -108,11 +117,15 @@ test('bonus: picking either opponent secret loses', () => {
   assert.equal(pick(r, 10).outcome, 'lose');
 });
 
-test('bonus: P2 hiding on either P1 secret loses', () => {
+test('bonus: P2 may hide on P1 secrets, but not twice on the same snack', () => {
   const r = hideAll(newRound({ bonus: true }), [3, 7]);
-  assert.equal(hide(r, 7).outcome, 'lose');
-  const r2 = hideAll(r, [12]);
-  assert.equal(hide(r2, 3).outcome, 'lose');
+  let res = hide(r, 7);
+  assert.equal(res.outcome, 'hidden');
+  assert.equal(hide(res.round, 7).outcome, 'duplicate');
+  res = hide(res.round, 3);
+  assert.equal(res.outcome, 'ready');
+  assert.deepEqual(res.round.secrets, [[3, 7], [7, 3]]);
+  assert.equal(pick(res.round, 3).outcome, 'lose'); // P1's own snack, shared with P2
 });
 
 test('bonus chess clock: only the current player loses time; running out loses', () => {
