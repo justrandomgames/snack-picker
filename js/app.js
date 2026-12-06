@@ -1,8 +1,8 @@
 // Snack Picker: screens, input and animation. Rules live in game.js; this file only renders them.
 
 import { ICONS, ICON_NAMES, RANDOM_GLYPH } from './icons.js';
-import { MODES, ALL_SNACK_FILES, snackName, snackSrc } from './snacks.js';
-import { ROUNDS, other, newMatch, hide, pick, upgradeRound, spendClock, finishRound, startBonus } from './game.js';
+import { MODES, ALL_SNACK_FILES, snackName, snackSrc, modeLabel } from './snacks.js';
+import { ROUNDS, MIXED, RANDOM, other, newMatch, hide, pick, upgradeRound, spendClock, finishRound, startBonus } from './game.js';
 import { currentSide, cellPosition, fitBoard } from './layout.js';
 import { celebrate, stopEffects } from './effects.js';
 import { load, save } from './storage.js';
@@ -124,25 +124,36 @@ function playersForMatch() {
 // ---------- Mode picker ----------
 function showModes() {
   stopEffects();
+  const sample = (m) => snackSrc(`${m.id}/${m.sample}`);
   const cards = MODES.map((m) => `
     <button class="mode-card" data-action="mode" data-mode="${m.id}">
-      <img src="${snackSrc(`${m.id}/${m.sample}`)}" alt="" draggable="false">${m.label}
+      <img src="${sample(m)}" alt="" draggable="false">${m.label}
     </button>`).join('');
+  const mixSamples = ['candy', 'fruit', 'cookies'].map((id) => MODES.find((m) => m.id === id));
+  const extras = `
+    <button class="mode-card" data-action="mode" data-mode="${MIXED}">
+      <span class="mix-art">${mixSamples.map((m) => `<img src="${sample(m)}" alt="" draggable="false">`).join('')}</span>Sampler
+    </button>
+    <button class="mode-card" data-action="mode" data-mode="${RANDOM}">
+      <span class="random-art"><svg viewBox="0 0 256 256" aria-hidden="true">${RANDOM_GLYPH}</svg></span>Random
+    </button>`;
   setScreen(`
     <div class="screen modes-screen">
       <h1 class="title">Pick your snacks</h1>
-      <p class="subtitle">These snacks are used for all ${ROUNDS} rounds.</p>
-      <div class="modes">${cards}</div>
+      <p class="subtitle">Used for all ${ROUNDS} rounds. Sampler takes snacks from every kind; Random picks a kind for you.</p>
+      <div class="modes">${cards}${extras}</div>
       <div class="btn-row"><button class="btn btn-ghost" data-action="to-setup">Back</button></div>
     </div>`);
 }
 
-function startMatch(mode) {
-  setup.mode = mode;
-  match = newMatch(playersForMatch(), mode);
+/** `choice` is a mode id, MIXED or RANDOM. Play Again: same mode re-rolls Random. */
+function startMatch(choice) {
+  setup.mode = choice;
+  match = newMatch(playersForMatch(), choice);
   persist();
   preloadArt(match.round.board); // loads while the "close your eyes" screen is up
   showHideCover();
+  if (choice === RANDOM) toast(`Random picked ${modeLabel(match.mode)}!`, 2600);
 }
 
 // ---------- Snack art preloading ----------
@@ -232,7 +243,7 @@ function showBonusIntro() {
     kicker: `${match.score[0]}–${match.score[1]}!`,
     title: 'Bonus game',
     extra: `<ul class="rules">
-      <li>Snacks from every mode</li>
+      <li>Snacks of every kind</li>
       <li>Hide 2 snacks each</li>
       <li>1:30 each on the clock</li>
       <li>Run out of time and you lose</li></ul>`,

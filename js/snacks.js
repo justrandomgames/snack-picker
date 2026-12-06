@@ -1,4 +1,4 @@
-// Snack lineup: 4 modes × 21 different snacks. Art lives at art/<mode>/<id>.webp (photos; see docs/ART-SPEC.md).
+// Snack lineup: 6 modes × 21 different snacks. Art lives at art/<mode>/<id>.webp (photos; see docs/ART-SPEC.md).
 
 const LINEUP = {
   candy: [
@@ -35,6 +35,24 @@ const LINEUP = {
     ['halloumi', 'Halloumi'], ['manchego', 'Manchego'], ['colby-jack', 'Colby jack'],
     ['smoked-cheese', 'Smoked cheese'], ['burrata', 'Burrata'], ['cheese-curds', 'Cheese curds'],
   ],
+  nuts: [
+    ['peanuts-in-shell', 'Peanuts in the shell'], ['honey-roasted-peanuts', 'Honey-roasted peanuts'], ['almonds', 'Almonds'],
+    ['chocolate-almonds', 'Chocolate almonds'], ['sugared-almonds', 'Sugared almonds'], ['cashews', 'Cashews'],
+    ['walnut', 'Walnut'], ['pecans', 'Pecans'], ['pistachios', 'Pistachios'],
+    ['hazelnuts', 'Hazelnuts'], ['macadamias', 'Macadamias'], ['brazil-nuts', 'Brazil nuts'],
+    ['pine-nuts', 'Pine nuts'], ['chestnuts', 'Roasted chestnuts'], ['sunflower-seeds', 'Sunflower seeds'],
+    ['pumpkin-seeds', 'Pumpkin seeds'], ['trail-mix', 'Trail mix'], ['peanut-brittle', 'Peanut brittle'],
+    ['pecan-praline', 'Pecan praline'], ['crunchy-corn', 'Crunchy corn'], ['nut-cluster', 'Nut cluster'],
+  ],
+  cookies: [
+    ['chocolate-chip', 'Chocolate chip'], ['oatmeal-raisin', 'Oatmeal raisin'], ['sprinkle-sugar', 'Sprinkle cookie'],
+    ['florentine', 'Florentine'], ['peanut-butter', 'Peanut-butter cookie'], ['double-chocolate', 'Double chocolate'],
+    ['sandwich-cookie', 'Sandwich cookie'], ['shortbread', 'Shortbread'], ['gingerbread-man', 'Gingerbread man'],
+    ['macaron', 'Macaron'], ['fortune-cookie', 'Fortune cookie'], ['black-and-white', 'Black and white'],
+    ['thumbprint', 'Thumbprint'], ['biscotti', 'Biscotti'], ['madeleine', 'Madeleine'],
+    ['linzer', 'Linzer cookie'], ['iced-star', 'Iced star'], ['pinwheel', 'Pinwheel'],
+    ['pink-wafers', 'Pink wafers'], ['stroopwafel', 'Stroopwafel'], ['snowball', 'Snowballs'],
+  ],
 };
 
 export const MODES = [
@@ -42,7 +60,11 @@ export const MODES = [
   { id: 'crackers', label: 'Crackers', sample: 'pretzel-twist' },
   { id: 'fruit', label: 'Fruit', sample: 'strawberry' },
   { id: 'cheese', label: 'Cheese', sample: 'swiss' },
+  { id: 'nuts', label: 'Nuts', sample: 'pistachios' },
+  { id: 'cookies', label: 'Cookies', sample: 'chocolate-chip' },
 ];
+
+export const modeLabel = (id) => MODES.find((m) => m.id === id)?.label ?? id;
 
 /** Snack key format: "<mode>/<id>". */
 export const SNACKS_BY_MODE = Object.fromEntries(

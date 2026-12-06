@@ -6,7 +6,8 @@ import { SNACKS_BY_MODE } from './snacks.js';
 export const BOARD_SIZE = 21;
 export const ROUNDS = 3;
 export const BONUS_CLOCK_MS = 90_000;
-export const MIXED = 'mixed';
+export const MIXED = 'mixed'; // Sampler: every round's board draws from all the modes
+export const RANDOM = 'random'; // Random: one mode picked at random for the whole game
 
 export const other = (player) => 1 - player;
 
@@ -106,10 +107,19 @@ export function spendClock(round, ms) {
 
 // ---- Match: 3 rounds plus an optional bonus ----
 
-export function newMatch(players, mode, rng = Math.random) {
+/** The mode a game is played with: Random picks one of the single-category modes. */
+export function resolveMode(choice, rng = Math.random) {
+  if (choice !== RANDOM) return choice;
+  const modes = Object.keys(SNACKS_BY_MODE);
+  return modes[Math.floor(rng() * modes.length)];
+}
+
+/** `choice` is a mode id, MIXED or RANDOM. */
+export function newMatch(players, choice, rng = Math.random) {
+  const mode = resolveMode(choice, rng);
   return {
     players, // [{ name, icon }, { name, icon }]
-    mode,
+    mode, // never RANDOM: Random is resolved here
     score: [0, 0],
     roundNumber: 1,
     round: newRound({ mode, rng }),

@@ -22,7 +22,7 @@ npm test        # rules and layout tests (Node 20+)
 | `js/game.js` | Rules as pure functions: hiding, picking, scoring, bonus clock |
 | `js/app.js` | Screens, input and animation |
 | `js/layout.js` | Board grid: 3 × 7 portrait, 7 × 3 landscape, turning with the phone |
-| `js/snacks.js` | The 84 snacks (4 modes × 21) |
+| `js/snacks.js` | The 126 snacks (6 modes × 21), plus the Sampler and Random options |
 | `js/icons.js` | Grey player icons, generated from Phosphor Icons |
 | `js/effects.js` | Confetti and balloons |
 | `art/<mode>/*.webp` | Snack photos (AI-generated on-device); how to redo one is in [docs/ART-SPEC.md](docs/ART-SPEC.md) |

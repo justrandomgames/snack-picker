@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  BOARD_SIZE, BONUS_CLOCK_MS, makeBoard, newRound, hide, pick, upgradeRound, spendClock, newMatch, finishRound, startBonus,
+  BOARD_SIZE, BONUS_CLOCK_MS, makeBoard, newRound, hide, pick, upgradeRound, spendClock, MIXED, RANDOM, resolveMode, newMatch, finishRound, startBonus,
 } from '../js/game.js';
 import { SNACKS_BY_MODE } from '../js/snacks.js';
 
@@ -187,4 +187,30 @@ test('upgradeRound: an old shared pick list splits by turn order', () => {
   assert.deepEqual(r.picked, [[5, 12], [9]]);
   const fresh = newRound({ mode: 'fruit' });
   assert.equal(upgradeRound(fresh), fresh);
+});
+
+test('six modes of 21 different snacks each', () => {
+  assert.deepEqual(Object.keys(SNACKS_BY_MODE), ['candy', 'crackers', 'fruit', 'cheese', 'nuts', 'cookies']);
+  for (const list of Object.values(SNACKS_BY_MODE)) assert.equal(new Set(list).size, BOARD_SIZE);
+});
+
+test('Sampler: every round is a mixed board with at least one of every kind', () => {
+  let m = newMatch(players, MIXED);
+  assert.equal(m.mode, MIXED);
+  for (let i = 0; i < 3; i++) {
+    const kinds = new Set(m.round.board.map((k) => k.split('/')[0]));
+    assert.equal(kinds.size, 6);
+    assert.equal(new Set(m.round.board).size, BOARD_SIZE);
+    m = playRound(m, 0);
+  }
+});
+
+test('Random: picks one real mode for the whole game', () => {
+  assert.equal(resolveMode('fruit'), 'fruit');
+  assert.equal(resolveMode(MIXED), MIXED);
+  assert.equal(resolveMode(RANDOM, () => 0), 'candy');
+  assert.equal(resolveMode(RANDOM, () => 0.99), 'cookies');
+  const m = newMatch(players, RANDOM, () => 0.7); // 0.7 * 6 = 4.2 -> nuts
+  assert.equal(m.mode, 'nuts');
+  assert.ok(m.round.board.every((k) => k.startsWith('nuts/')));
 });

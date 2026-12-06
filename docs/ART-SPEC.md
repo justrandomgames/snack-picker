@@ -30,6 +30,8 @@ After changing any art, bump `VERSION` in `sw.js` so phones drop their cached co
   - No red-wax mini cheese rounds.
   - No foil-wrapped cheese wedges in a round box.
   - No apple with a bite taken out.
+  - No embossed pattern on chocolate sandwich cookies.
+  - No paper slip in fortune cookies (it would carry text).
 
   Check every generated image for stray lettering.
 - **Readable at 48px.** Each snack needs a distinctive shape and colour, and must be easy to tell apart from the other 20 in its mode.

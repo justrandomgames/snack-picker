@@ -33,6 +33,7 @@ for key in $keys; do
   mkdir -p ${raw:h} ${out:h}
   desc=$($PY -c "import json,sys;print(json.load(open('$HERE/prompts.json'))[sys.argv[1]])" "$key")
   seed=${force_seed:-$((1000 + i))}
+  rm -f $raw # mflux writes name_1.png instead of overwriting, which would leave the old raw to be processed
   $BIN --model dhairyashil/FLUX.1-schnell-mflux-4bit --base-model schnell --steps 4 --seed $seed \
     --height 768 --width 768 --prompt "Studio food photograph of $desc, $STYLE" --output $raw >/dev/null 2>&1
   $PY $HERE/process.py $HERE/cutout $raw $out
