@@ -20,9 +20,12 @@ export function shuffle(items, rng = Math.random) {
   return a;
 }
 
-/** 21 different snacks. A mixed board has at least one snack from every mode. */
+/**
+ * 21 different snacks, drawn at random from the mode's lineup (30 each), so every round's board is
+ * a different selection. A mixed board has at least one snack from every mode.
+ */
 export function makeBoard(mode, rng = Math.random) {
-  if (mode !== MIXED) return shuffle(SNACKS_BY_MODE[mode], rng);
+  if (mode !== MIXED) return shuffle(SNACKS_BY_MODE[mode], rng).slice(0, BOARD_SIZE);
   const modes = Object.keys(SNACKS_BY_MODE);
   const oneEach = modes.map((m) => shuffle(SNACKS_BY_MODE[m], rng)[0]);
   const rest = shuffle(modes.flatMap((m) => SNACKS_BY_MODE[m]).filter((k) => !oneEach.includes(k)), rng);

@@ -141,7 +141,7 @@ function showModes() {
     <div class="screen modes-screen">
       <h1 class="title">Pick your snacks</h1>
       <p class="subtitle">Used for all ${ROUNDS} rounds. Sampler takes snacks from every kind; Random picks a kind for you.</p>
-      <div class="modes">${cards}${extras}</div>
+      <div class="modes">${cards}<span class="modes-break"></span>${extras}</div>
       <div class="btn-row"><button class="btn btn-ghost" data-action="to-setup">Back</button></div>
     </div>`);
 }

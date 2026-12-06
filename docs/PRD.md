@@ -2,7 +2,7 @@
 
 - **Designer:** Arthur
 - **Product lead:** Robert Hoekstra
-- **Status:** Draft v0.5 (2026-12-05)
+- **Status:** Draft v0.6 (2026-12-06)
 - **Platform:** Web game on GitHub Pages, pass-and-play on one phone
 
 Items marked **(default)** were not decided explicitly. They are the builder's best guess and can be changed.
@@ -32,8 +32,10 @@ Snack Picker is a two-player hidden-snack guessing game. Each player secretly hi
   - **Cheese** (like cheddar, Swiss, brie, blue cheese, gouda, mozzarella or parmesan). No red-wax mini wheels; that look belongs to one brand.
   - **Nuts** (like pistachios, almonds, cashews, peanut brittle or trail mix)
   - **Cookies** (like chocolate chip, oatmeal raisin, macarons or gingerbread men). No embossed chocolate sandwich cookies; that pattern belongs to one brand.
-  - **Sampler:** every round's board takes snacks from all six kinds, at least one of each (like the bonus board).
-  - **Random:** the game picks one of the six kinds for you and says which. **Play Again: same mode** picks again at random. **(default)**
+  - **Breads** (like a baguette, croissant, bagel, naan or cinnamon roll)
+  - **Charcuterie** (like pepperoni, salami, bacon, prosciutto, ham or beef jerky)
+  - **Sampler:** every round's board takes snacks from all eight kinds, at least one of each (like the bonus board).
+  - **Random:** the game picks one of the eight kinds for you and says which. **Play Again: same mode** picks again at random. **(default)**
   - More modes may come later.
 
 ## 4. The board
@@ -42,8 +44,8 @@ Snack Picker is a two-player hidden-snack guessing game. Each player secretly hi
 - **Portrait: 3 across × 7 down. Landscape: 7 across × 3 down.**
 - **Turning the phone mid-round keeps the snacks where they physically are**, as if the board were sitting on a table and the phone turned around it. A snack in the top-left corner moves to the corner that's now in the same physical place, so players' memory of positions still works. **(default)**
 - The board is sized to fit the visible screen in a phone browser, including when Safari's toolbars are showing, with no scrolling. Touch targets stay comfortably above 44pt.
-- **Every snack on a board is different:** each mode has **21 different snacks**, all on the board, shuffled into new positions every round. That's 126 photos across the 6 modes. The full lineup is in `js/snacks.js`, and the art rules are in [ART-SPEC.md](ART-SPEC.md).
-- The bonus board (and every Sampler board) picks 21 different snacks at random from all 126, with at least one from each of the 6 modes.
+- **Every snack on a board is different:** each mode has **30 different snacks**, and every round's board shows **21 of them picked at random**, in random positions. So the same mode looks different from round to round and game to game. That's 240 photos across the 8 modes. The full lineup is in `js/snacks.js`, and the art rules are in [ART-SPEC.md](ART-SPEC.md).
+- The bonus board (and every Sampler board) picks 21 different snacks at random from all 240, with at least one from each of the 8 modes.
 - Snack art is **photo-realistic** but **unbranded**: AI-generated on-device and cut out onto the board. A peanut-butter cup looks like the real thing, with no brand name, wrapper logo or trademark. See [ART-SPEC.md](ART-SPEC.md).
 
 ## 5. Gameplay
@@ -120,17 +122,18 @@ Unlocked when one player wins all 3 rounds (3–0).
 | 3 | Both players hide on the same snack | Allowed; it's both players' secret, and whoever picks it first loses (2026-12-05; was: Player 2 loses the round) |
 | 4 | Repeat picks | Each player has their own pick list. Repeating your own pick is free (message, pick again); picking a snack the other player picked is allowed (2026-12-02) |
 | 5 | Who picks first | Always Player 1 |
-| 6 | Snack mode | Chosen once per 3-round game; Play Again offers same or new mode. Modes: candy, crackers, fruit, cheese, nuts, cookies, plus Sampler and Random (2026-12-05) |
+| 6 | Snack mode | Chosen once per 3-round game; Play Again offers same or new mode. Modes: candy, crackers, fruit, cheese, nuts, cookies, breads, charcuterie, plus Sampler and Random (2026-12-06) |
 | 7 | Grid | A wooden cheese board: 3 × 7 in portrait, 7 × 3 in landscape, sized for a phone browser |
 | 8 | Bonus celebration | Same as any win; no trophy |
 | 9 | Sound | None |
 | 10 | Icons | Any grey Phosphor icon; no Apple products or company logos |
-| 11 | Snack variety | Every snack on a board is different: 21 per mode, 126 in total |
+| 11 | Snack variety | Every snack on a board is different: 30 per mode, 21 picked at random for each board; 240 in total (2026-12-06) |
 | 12 | Landscape | Supported: 7 × 3, and the board turns with the phone |
 | 13 | Cheese mode | Added as a fourth mode |
 | 14 | Picked snacks | Halo in the picker's colour; half pink, half blue when both picked it (2026-12-02) |
 | 15 | Picking your own secret | An ordinary safe pick, so copying the other player isn't risk-free (2026-12-02) |
 | 16 | More snacks | Added Nuts and Cookies (21 each), Sampler (all kinds on every board) and Random (one kind picked for you) (2026-12-05) |
+| 17 | Bigger lineups | 30 snacks per mode with 21 drawn at random per board; added Breads and Charcuterie (2026-12-06) |
 
 ## 11. Open questions
 

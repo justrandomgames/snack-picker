@@ -10,6 +10,8 @@ The images are AI-generated **on this Mac**. Nothing is uploaded.
 2. **Cut out:** Apple Vision's on-device subject lifting (`tools/art/cutout.swift`) removes the background.
 3. **Fit:** `tools/art/process.py` trims to the snack, centres it with a margin (the snack fills 86% of the square), and saves WebP with transparency at quality 82. Each file is about 5–25 KB.
 
+`tools/art/generate.sh` with no arguments makes every snack in `prompts.json` that has no photo yet. It loads the model once for the whole batch (`tools/art/flux_batch.py`), which takes about a minute a photo. To add snacks, add them to `js/snacks.js` and `prompts.json`, then run it. New prompts go at the end of `prompts.json`: a snack's default seed comes from its position.
+
 To redo one snack, edit its line in `tools/art/prompts.json` if needed, then run:
 
 ```bash

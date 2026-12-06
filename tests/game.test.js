@@ -18,10 +18,16 @@ function hideAll(round, indices) {
   return r;
 }
 
-test('every mode has 21 different snacks and a board uses all of them', () => {
+test('every board is 21 different snacks drawn from its mode, and boards vary', () => {
   for (const [mode, keys] of Object.entries(SNACKS_BY_MODE)) {
-    assert.equal(new Set(keys).size, BOARD_SIZE, mode);
-    assert.deepEqual([...makeBoard(mode)].sort(), [...keys].sort());
+    const seen = new Set();
+    for (let n = 0; n < 40; n++) {
+      const board = makeBoard(mode);
+      assert.equal(board.length, BOARD_SIZE, mode);
+      assert.equal(new Set(board).size, BOARD_SIZE, mode);
+      for (const k of board) { assert.ok(keys.includes(k), k); seen.add(k); }
+    }
+    assert.equal(seen.size, keys.length, `${mode}: every snack turns up eventually`);
   }
 });
 
@@ -189,9 +195,9 @@ test('upgradeRound: an old shared pick list splits by turn order', () => {
   assert.equal(upgradeRound(fresh), fresh);
 });
 
-test('six modes of 21 different snacks each', () => {
-  assert.deepEqual(Object.keys(SNACKS_BY_MODE), ['candy', 'crackers', 'fruit', 'cheese', 'nuts', 'cookies']);
-  for (const list of Object.values(SNACKS_BY_MODE)) assert.equal(new Set(list).size, BOARD_SIZE);
+test('eight modes of 30 different snacks each', () => {
+  assert.deepEqual(Object.keys(SNACKS_BY_MODE), ['candy', 'crackers', 'fruit', 'cheese', 'nuts', 'cookies', 'breads', 'charcuterie']);
+  for (const list of Object.values(SNACKS_BY_MODE)) assert.equal(new Set(list).size, 30);
 });
 
 test('Sampler: every round is a mixed board with at least one of every kind', () => {
@@ -199,7 +205,7 @@ test('Sampler: every round is a mixed board with at least one of every kind', ()
   assert.equal(m.mode, MIXED);
   for (let i = 0; i < 3; i++) {
     const kinds = new Set(m.round.board.map((k) => k.split('/')[0]));
-    assert.equal(kinds.size, 6);
+    assert.equal(kinds.size, 8);
     assert.equal(new Set(m.round.board).size, BOARD_SIZE);
     m = playRound(m, 0);
   }
@@ -209,8 +215,8 @@ test('Random: picks one real mode for the whole game', () => {
   assert.equal(resolveMode('fruit'), 'fruit');
   assert.equal(resolveMode(MIXED), MIXED);
   assert.equal(resolveMode(RANDOM, () => 0), 'candy');
-  assert.equal(resolveMode(RANDOM, () => 0.99), 'cookies');
-  const m = newMatch(players, RANDOM, () => 0.7); // 0.7 * 6 = 4.2 -> nuts
-  assert.equal(m.mode, 'nuts');
-  assert.ok(m.round.board.every((k) => k.startsWith('nuts/')));
+  assert.equal(resolveMode(RANDOM, () => 0.99), 'charcuterie');
+  const m = newMatch(players, RANDOM, () => 0.7); // 0.7 * 8 = 5.6 -> cookies
+  assert.equal(m.mode, 'cookies');
+  assert.ok(m.round.board.every((k) => k.startsWith('cookies/')));
 });
